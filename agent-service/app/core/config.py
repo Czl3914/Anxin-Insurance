@@ -5,12 +5,12 @@ from pydantic import Field, computed_field, PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # 以当前文件为基准，向上找2级父目录
-APP_PORT = Path(__file__).resolve().parents[2]
+APP_ROOT = Path(__file__).resolve().parents[2]
 
 class EnvSettings(BaseSettings):
     """公共settings，配置.env文件位置"""
     model_config = SettingsConfigDict(
-        env_file=(APP_PORT / ".env"),
+        env_file=(APP_ROOT / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
