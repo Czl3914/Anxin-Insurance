@@ -1,3 +1,4 @@
+from pydantic import ConfigDict
 from sqlalchemy import BigInteger, String, Text, DECIMAL, Numeric, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 

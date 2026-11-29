@@ -13,9 +13,10 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-if not settings.db or not settings.db.url:
+if not settings.db or not settings.db.get_url:
     raise RuntimeError("db.url未配置，初始化数据库失败！")
-DATABASE_URL = settings.db.url
+
+DATABASE_URL = settings.db.get_url
 
 # 创建异步数据库引擎
 engine: AsyncEngine = create_async_engine(

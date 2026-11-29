@@ -1,20 +1,24 @@
 from decimal import Decimal
-from typing import List
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class ProductResponse(BaseModel):
-    """保险产品响应结果"""
-    id:int
+    """保险产品响应结果
+
+    可空字段与数据库 / ORM 保持一致（image_url、description、highlights 均允许 NULL），
+    否则查到空值时会抛 ResponseValidationError 导致 500。
+    """
+    id: int
     name: str
-    clause_name:str
-    category:str
-    insurer:str
-    image_url:str
-    description:str
-    min_premium:Decimal | None
+    clause_name: str
+    category: str
+    insurer: str
+    image_url: str | None
+    description: str | None
+    min_premium: Decimal | None
     max_premium: Decimal | None
     target_group: str | None
-    highlights: List[str]
+    highlights: list[str] | None
     status: str
+    model_config = ConfigDict(from_attributes=True)

@@ -74,6 +74,8 @@ coverage/
 
 # ---------- 环境变量与密钥 (重要) ----------
 agent-service/.env
+# deploy 下 compose 用的变量文件（含 reranker API key）
+deploy/.env
 .env.*
 !.env.example
 !.env.sample
@@ -86,6 +88,9 @@ secrets/
 *credentials*
 # Milvus 配置里硬编码了 DashScope API Key，只提交 user.yaml.example
 deploy/milvus/user.yaml
+# 完整版 milvus.yaml 由镜像内配置导出，含 reranker 的 apikey，不入库；
+# 需要重建时按 deploy/milvus/README.md 的步骤重新导出
+deploy/milvus/milvus.yaml
 
 # ---------- 日志 / 运行时数据 ----------
 logs/
@@ -116,3 +121,6 @@ deploy/volumes/
 *.bak
 *.orig
 *.rej
+
+# ---------- 笔记 ------------
+/notes
