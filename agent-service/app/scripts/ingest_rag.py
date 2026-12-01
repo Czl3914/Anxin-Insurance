@@ -45,6 +45,7 @@ async def main() -> None:
     finally:
         # Milvus 内部持有同步/异步两个客户端，RagPipeline 本身无状态，无需 close()
         vector_store.client.close()
+        pipeline.close()
         if vector_store._async_milvus_client is not None:
             await vector_store._async_milvus_client.close()
         await close_database()

@@ -1,8 +1,9 @@
 from fastapi.sse import ServerSentEvent
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, AIMessage
 from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.logging import get_logger
 from app.modules.chat.schema import ChatRequest
 from app.modules.chat_threads.exceptions import ChatThreadNotFoundError
 from app.modules.chat_threads.repository import ChatThreadRepository
@@ -43,8 +44,13 @@ class ChatService:
             version="v3"
         )
 
-        async for message in stream.messages:
-            async for chunk in message.text:
-                yield ServerSentEvent(data=chunk, event="message")
+        async for event in stream:
+            method = event['method']
+            if method == 'messages':
+                data = event['params']['data'][0]
+                if isinstance(data, AIMessage):
+                    yield ServerSentEvent(data=data.text, event="message")
+                elif data.get('delta') and data['delta'].get('text'):
+                    yield ServerSentEvent(data=data['delta'].get('text'), event="message")
 
         yield ServerSentEvent(data="END", event="done")

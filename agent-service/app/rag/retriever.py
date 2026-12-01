@@ -15,6 +15,7 @@ def create_cross_encoder_ranker(queries: list[str]):
         params={
             "reranker":"model",
             "provider": "vllm",
+            "endpoint": settings.rag.reranker_endpoint,
             "model_name": settings.rag.reranker_model,
             "queries": queries,
             "max_client_batch_size": 5,

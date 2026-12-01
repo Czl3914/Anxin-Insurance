@@ -6,6 +6,7 @@ from langchain.tools import tool
 from app.infra.database import AsyncSessionFactory
 from app.modules.product.models import Product
 from app.modules.product.service import ProductService
+from app.rag.models import ParentChunk
 
 
 @tool
@@ -28,3 +29,40 @@ async def query_candidate_products(
         products: list[Product] = await service.list_candidates(categories, premium_min, limit_per_category)
 
         return jsonable_encoder(products)
+
+@tool
+async def retrieve_insurance_clause(
+        query: str,
+        k: int,
+        product_id: int,
+):
+    """查询指定保险产品的条款内容
+
+    Args:
+        query: 需要从保险条款中查询的问题
+        k: 返回的文档的数量
+        product_id: 保险产品ID
+    """
+    from app.rag import retriever
+
+    chunks: list[ParentChunk] = await retriever.retrieve(query, k, product_id)
+
+    results = [
+        f"section_path: {chunk.section_path}\n content: {chunk.content}"
+        for chunk in chunks
+    ]
+
+    return results
+
+
+
+
+
+
+
+
+
+
+
+
+

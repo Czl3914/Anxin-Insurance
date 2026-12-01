@@ -2,9 +2,10 @@ from typing import Any
 from uuid import uuid4
 
 from langchain.chat_models import init_chat_model
-from langchain_community.vectorstores.milvus import Milvus
+
 from langchain_core.documents import Document
 from langchain_core.messages import SystemMessage, HumanMessage
+from langchain_milvus import Milvus
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 from mineru import MinerU
 from openai.types import vector_store
@@ -137,8 +138,9 @@ class RagPipeline:
 
         return parent_chunks, child_chunks
 
-
-
+    def close(self):
+        self._mineru.close()
+        self._vector_store.client.close()
 
 
 
