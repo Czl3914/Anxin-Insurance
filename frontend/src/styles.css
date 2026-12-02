@@ -453,6 +453,42 @@ a {
   text-align: center;
 }
 
+.auth-page {
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.auth-page__nav {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 auto;
+  max-width: 1140px;
+}
+
+.auth-page__form {
+  margin: 56px auto;
+  max-width: 372px;
+  width: 100%;
+}
+
+.auth-switch {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.auth-status {
+  margin: 80px auto;
+  max-width: 480px;
+  padding: 0 20px;
+  text-align: center;
+}
+
+.auth-status__loading {
+  min-height: 120px;
+}
+
 .auth-modal__header h2 {
   color: #1c2c30;
   font-size: 22px;

@@ -10,6 +10,7 @@ from app.core.logging import configure_logging, get_logger
 from app.modules.chat_threads.router import router as chat_threads_router
 from app.modules.chat.router import router as chat_router
 from app.modules.product.router import router as product_router
+from app.modules.user.router import router as user_router
 
 
 # 日志配置
@@ -48,6 +49,7 @@ app = FastAPI(
 
 # 注册路由
 app.include_router(product_router)
+app.include_router(user_router)
 app.include_router(chat_threads_router)
 app.include_router(chat_router)
 

@@ -23,7 +23,20 @@ export interface UserSummary {
 }
 
 export interface AuthSession {
+  access_token: string;
+  token_type: 'bearer';
+  expires_in: number;
   user: UserSummary;
+}
+
+export interface LoginInput {
+  username: string;
+  password: string;
+}
+
+export interface RegisterInput extends LoginInput {
+  email: string;
+  displayName?: string;
 }
 
 export interface ChatThread {

@@ -1,10 +1,15 @@
 import type {
+  AuthSession,
+  LoginInput,
+  RegisterInput,
+  UserSummary,
   ChatHistory,
   ChatThread,
   InsuranceCategory,
   PlanInterrupt,
   Product,
 } from './types';
+import { readSession } from './auth';
 
 export const API_BASE = '/api/v1';
 
@@ -29,14 +34,56 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new ApiError(error?.message ?? '请求失败，请稍后重试', response.status);
+    throw new ApiError(errorMessage(error), response.status);
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
+}
+
+function errorMessage(error: unknown): string {
+  if (error && typeof error === 'object') {
+    const payload = error as { message?: unknown; detail?: unknown };
+    if (typeof payload.message === 'string') return payload.message;
+    if (typeof payload.detail === 'string') return payload.detail;
+    if (Array.isArray(payload.detail)) return '提交的信息格式不正确，请检查后重试';
+  }
+  return '请求失败，请稍后重试';
+}
+
+function authorizationHeaders(): Record<string, string> {
+  const session = readSession();
+  if (!session) throw new ApiError('请先登录', 401);
+  return { Authorization: `Bearer ${session.access_token}` };
+}
+
+export async function login(input: LoginInput): Promise<AuthSession> {
+  const session = await request<AuthSession>('/auth/login', {
+    method: 'POST', body: JSON.stringify(input),
+  });
+  if (!session || typeof session.access_token !== 'string' || !session.access_token.trim()
+    || session.token_type !== 'bearer' || !session.user
+    || typeof session.user.id !== 'number') {
+    throw new ApiError('登录响应格式不正确，请联系管理员', 502);
+  }
+  return session;
+}
+
+export async function register(input: RegisterInput): Promise<void> {
+  await request<unknown>('/auth/register', {
+    method: 'POST', body: JSON.stringify(input),
+  });
+}
+
+export async function getCurrentUser(signal?: AbortSignal): Promise<UserSummary> {
+  const user = await request<UserSummary>('/auth/me', { headers: authorizationHeaders(), signal });
+  if (!user || typeof user.id !== 'number' || typeof user.username !== 'string') {
+    throw new ApiError('身份验证响应格式不正确，请稍后重试', 502);
+  }
+  return user;
 }
 
 async function authorizedBusinessRequest<T>(
   path: string,
-  userId: number,
   init?: RequestInit,
 ): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -44,13 +91,13 @@ async function authorizedBusinessRequest<T>(
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
-      'x-user-id': String(userId),
+      ...authorizationHeaders(),
       ...init?.headers,
     },
   });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new ApiError(error?.message ?? '璇锋眰澶辫触锛岃绋嶅悗閲嶈瘯', response.status);
+    throw new ApiError(errorMessage(error), response.status);
   }
   if (response.status === 204) {
     return undefined as T;
@@ -60,20 +107,19 @@ async function authorizedBusinessRequest<T>(
 
 async function agentRequest<T>(
   path: string,
-  userId: number,
   init?: RequestInit,
 ): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
-      'x-user-id': String(userId),
+      ...authorizationHeaders(),
       ...init?.headers,
     },
   });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new ApiError(error?.detail ?? error?.message ?? '请求失败，请稍后重试', response.status);
+    throw new ApiError(errorMessage(error), response.status);
   }
   if (response.status === 204) {
     return undefined as T;
@@ -94,58 +140,53 @@ export function listProducts(
 }
 
 export function markPlanItemInsured(
-  userId: number,
   planId: string,
   itemId: string,
 ): Promise<unknown> {
   return authorizedBusinessRequest<unknown>(
     `/insurance-plans/${encodeURIComponent(planId)}/items/${encodeURIComponent(itemId)}/insured`,
-    userId,
     { method: 'PATCH' },
   );
 }
 
-export function getInsurancePlan(userId: number, planId: string): Promise<unknown> {
+export function getInsurancePlan(planId: string): Promise<unknown> {
   return authorizedBusinessRequest<unknown>(
     `/insurance-plans/${encodeURIComponent(planId)}`,
-    userId,
   );
 }
 
-export function listChatThreads(userId: number): Promise<ChatThread[]> {
-  return agentRequest<ChatThread[]>('/chat-threads', userId);
+export function listChatThreads(): Promise<ChatThread[]> {
+  return agentRequest<ChatThread[]>('/chat-threads');
 }
 
-export function createChatThread(userId: number, title = '保险咨询'): Promise<ChatThread> {
-  return agentRequest<ChatThread>('/chat-threads', userId, {
+export function createChatThread(title = '保险咨询'): Promise<ChatThread> {
+  return agentRequest<ChatThread>('/chat-threads', {
     method: 'POST',
     body: JSON.stringify({ title }),
   });
 }
 
-export function getChatHistory(userId: number, threadId: string): Promise<ChatHistory> {
-  return agentRequest<ChatHistory>(`/chat-threads/${threadId}/messages`, userId);
+export function getChatHistory(threadId: string): Promise<ChatHistory> {
+  return agentRequest<ChatHistory>(`/chat-threads/${threadId}/messages`);
 }
 
 export function renameChatThread(
-  userId: number,
   threadId: string,
   title: string,
 ): Promise<ChatThread> {
-  return agentRequest<ChatThread>(`/chat-threads/${threadId}`, userId, {
+  return agentRequest<ChatThread>(`/chat-threads/${threadId}`, {
     method: 'PATCH',
     body: JSON.stringify({ title }),
   });
 }
 
-export async function deleteChatThread(userId: number, threadId: string): Promise<void> {
-  await agentRequest<void>(`/chat-threads/${threadId}`, userId, {
+export async function deleteChatThread(threadId: string): Promise<void> {
+  await agentRequest<void>(`/chat-threads/${threadId}`, {
     method: 'DELETE',
   });
 }
 
 export async function streamChat(
-  userId: number,
   threadId: string,
   input: { message?: string; decision?: Record<string, unknown> },
   handlers: {
@@ -158,13 +199,13 @@ export async function streamChat(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-user-id': String(userId),
+      ...authorizationHeaders(),
     },
     body: JSON.stringify({ thread_id: threadId, ...input }),
   });
   if (!response.ok || !response.body) {
     const error = await response.json().catch(() => null);
-    throw new ApiError(error?.detail ?? error?.message ?? '消息发送失败，请稍后重试', response.status);
+    throw new ApiError(errorMessage(error), response.status);
   }
 
   const reader = response.body.getReader();

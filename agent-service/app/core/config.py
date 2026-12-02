@@ -1,4 +1,4 @@
-
+import os
 from pathlib import Path
 
 from pydantic import Field, computed_field, PostgresDsn
@@ -14,6 +14,12 @@ class EnvSettings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+class JWTSettings(EnvSettings):
+    jwt_secret: str = Field(alias="JWT_SECRETE")
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 7
 
 class RAGSettings(EnvSettings):
     """RAG相关配置"""
@@ -109,6 +115,7 @@ class Settings(BaseSettings):
     llm: LLMSettings = Field(default_factory=LLMSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
     rag: RAGSettings = Field(default_factory=RAGSettings)
+    jwt: JWTSettings = Field(default_factory=JWTSettings)
 
 # 直接初始化 Settings 类
 settings = Settings()

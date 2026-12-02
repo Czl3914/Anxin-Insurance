@@ -71,7 +71,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
     setLoadingMessages(true);
     setError(null);
     try {
-      const history = await getChatHistory(userId, threadId);
+      const history = await getChatHistory(threadId);
       setMessages(normalizeHistoryMessages(history.messages));
       setPendingInterrupt(history.interrupt);
     } catch (reason) {
@@ -91,7 +91,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
   }, [loadMessages]);
 
   const createThread = useCallback(async () => {
-    const thread = await createChatThread(userId);
+    const thread = await createChatThread();
     setThreads((current) => [thread, ...current]);
     setActiveThreadId(thread.id);
     setMessages([]);
@@ -118,7 +118,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
     if (!title) return;
     setError(null);
     try {
-      const updated = await renameChatThread(userId, renamingThread.id, title);
+      const updated = await renameChatThread(renamingThread.id, title);
       setThreads((current) =>
         current.map((thread) => (thread.id === updated.id ? updated : thread)),
       );
@@ -136,7 +136,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
   async function deleteThread(threadId: string) {
     setError(null);
     try {
-      await deleteChatThread(userId, threadId);
+      await deleteChatThread(threadId);
       const nextThreads = threads.filter((thread) => thread.id !== threadId);
       setThreads(nextThreads);
       if (activeThreadId === threadId) {
@@ -161,10 +161,10 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
       setLoadingThreads(true);
       setError(null);
       try {
-        const loaded = await listChatThreads(userId);
+        const loaded = await listChatThreads();
         if (ignore) return;
         if (loaded.length === 0) {
-          const thread = await createChatThread(userId);
+          const thread = await createChatThread();
           if (ignore) return;
           setThreads([thread]);
           setActiveThreadId(thread.id);
@@ -207,7 +207,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
     let ignore = false;
     async function refreshPlanItemStatuses() {
       try {
-        const plans = await Promise.all(planIds.map((planId) => getInsurancePlan(userId, planId)));
+        const plans = await Promise.all(planIds.map((planId) => getInsurancePlan(planId)));
         if (!ignore) setPlanItemStatuses(mergePlanItemStatuses(plans));
       } catch (reason) {
         if (ignore) return;
@@ -237,7 +237,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
         { role: 'user', content },
         { role: 'assistant', content: '' },
       ]);
-      await streamChat(userId, threadId, { message: content }, {
+      await streamChat(threadId, { message: content }, {
         onMessage: appendAssistantChunk,
         onAdditionalInfo: appendAdditionalInfo,
         onInterrupt: (interrupt) => {
@@ -282,7 +282,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
       { role: 'assistant', content: '' },
     ]);
     try {
-      await streamChat(userId, activeThreadId, { decision }, {
+      await streamChat(activeThreadId, { decision }, {
         onMessage: appendAssistantChunk,
         onAdditionalInfo: appendAdditionalInfo,
         onInterrupt: (interrupt) => {
@@ -333,7 +333,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
       <header className="advisor-header">
         <div className="brand">
           <span className="brand__mark"><SafetyCertificateOutlined /></span>
-          <span><strong>安心保</strong><small>智能顾问</small></span>
+          <span><strong>保险服务平台</strong><small>智能顾问</small></span>
         </div>
         <div>
           <span>{session.user.displayName || session.user.username}</span>
@@ -393,7 +393,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
             ) : messages.length === 0 ? (
               <div className="chat-empty">
                 <CustomerServiceOutlined />
-                <h1>你好，我是安心保智能顾问</h1>
+                <h1>今天想了解哪些保障？</h1>
                 <p>告诉我你的年龄、职业、预算和关注的保障类型，我会协助你梳理保险方案。</p>
               </div>
             ) : (

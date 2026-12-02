@@ -42,7 +42,7 @@ export function ApplicationPage({ session, onBack, onSessionExpired }: Applicati
     setPaying(true);
     setError(null);
     try {
-      await markPlanItemInsured(session.user.id, planId, itemId);
+      await markPlanItemInsured(planId, itemId);
       setPaid(true);
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 401) {
@@ -62,7 +62,7 @@ export function ApplicationPage({ session, onBack, onSessionExpired }: Applicati
       <header className="advisor-header">
         <div className="brand">
           <span className="brand__mark"><SafetyCertificateOutlined /></span>
-          <span><strong>安心保</strong><small>投保流程</small></span>
+          <span><strong>保险服务平台</strong><small>投保流程</small></span>
         </div>
         <div>
           <span>{session.user.displayName || session.user.username}</span>

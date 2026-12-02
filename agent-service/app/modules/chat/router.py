@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Depends, Request, Header
+from fastapi import APIRouter, Depends, Request
 from fastapi.sse import EventSourceResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Annotated
+from app.middleware.auth import CurrentUser
 
 from app.infra.database import get_session
 from app.modules.chat.schema import ChatRequest
@@ -18,9 +18,9 @@ def get_chat_service(
 
 @router.post("", response_class=EventSourceResponse)
 async def chat(
-        user_id: Annotated[int, Header(alias="x-user-id")],
+        user: CurrentUser,
         request: ChatRequest,
         service: ChatService = Depends(get_chat_service)
 ):
-    async for event in service.chat(request, user_id):
+    async for event in service.chat(request, user.id):
         yield event
