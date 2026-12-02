@@ -3,10 +3,9 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import PyJWTError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.jwt import decode_token
-from app.infra.database import get_session
+from app.infra.database import AsyncSessionFactory
 from app.modules.user.models import User
 from app.modules.user.service import UserService
 
@@ -15,7 +14,6 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer_scheme)],
-    session: AsyncSession = Depends(get_session),
 ) -> User:
     """Validate the access token and resolve the active user."""
     unauthorized = HTTPException(
@@ -32,7 +30,9 @@ async def get_current_user(
     except (PyJWTError, KeyError, TypeError, ValueError):
         raise unauthorized from None
 
-    user = await UserService(session).get_current_user(user_id)
+    # Keep the auth lookup transaction separate from the business request session.
+    async with AsyncSessionFactory() as session:
+        user = await UserService(session).get_current_user(user_id)
     if user is None:
         raise unauthorized
     return user
